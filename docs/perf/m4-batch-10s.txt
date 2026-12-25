@@ -1,0 +1,10 @@
+$ bin/loadgen run -url http://localhost:18098 -devices 5000 -rate 50000 -duration 10s -workers 32 -batch 10 -seed 9 -truth truth.jsonl
+loadgen 20261223T173235.628901000Z scenario=baseline devices=5000 workers=32 batch=10 seed=9
+  target 50000/s for 10s: offered 500000, attempted 506622 (50662/s), accepted 506622 (50662/s)
+  outcomes accepted=506622 rejected=0 failed=0 ambiguous=0 unsent=0
+  plan-to-start p50=49µs p95=2.852ms p99=25.2ms max=100ms
+  ACK latency    p50=396µs p95=1.776ms p99=4.553ms max=100ms
+  plan-to-ACK    p50=489µs p95=4.302ms p99=29.416ms max=100ms
+  consumer lag max=310, drained in 4.305ms after the last response (first zero sample)
+  ingest gate limit=256 max_active=32 max_waiting=2
+  send span 9.9951835s, wall 2026-12-23T17:32:35.628996Z to 2026-12-23T17:32:45.644842Z

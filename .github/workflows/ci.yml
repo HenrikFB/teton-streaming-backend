@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    name: vet, lint, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.3"
+      - name: vet
+        run: go vet ./...
+      - name: lint
+        uses: golangci/golangci-lint-action@v9.3.0
+        with:
+          version: v2.15.0
+      - name: test
+        env:
+          # A fixed seed keeps the property tests reproducible in CI.
+          RAPID_SEED: "1"
+          RAPID_NOFAILFILE: "1"
+        run: go test -race ./...
+      - name: build
+        run: go build -o bin/streamd ./cmd/streamd
+
+  smoke:
+    name: smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.3"
+      - name: smoke against make run
+        run: |
+          set -euo pipefail
+          set -m
+          make run > /tmp/streamd.log 2>&1 &
+          pid=$!
+          cleanup() {
+            kill -TERM -"$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          for _ in $(seq 1 60); do
+            if curl -sf http://localhost:8080/healthz >/dev/null; then
+              break
+            fi
+            if ! kill -0 "$pid" 2>/dev/null; then
+              echo "streamd exited before /healthz"
+              cat /tmp/streamd.log
+              exit 1
+            fi
+            sleep 1
+          done
+          curl -sf http://localhost:8080/healthz
+          make smoke | tee /tmp/smoke.txt
+          if grep -q '⚠' /tmp/smoke.txt; then
+            echo "the scorecard has warnings"
+            exit 1
+          fi

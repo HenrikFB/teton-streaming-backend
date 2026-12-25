@@ -1,0 +1,71 @@
+mkdir -p bin
+go build -o bin/streamd ./cmd/streamd
+mkdir -p bin
+go build -o bin/feedprobe ./cmd/feedprobe
+mkdir -p bin
+go build -o bin/loadgen ./cmd/loadgen
+mkdir -p bin
+go build -o bin/chaos ./cmd/chaos
+./bin/chaos -streamd ./bin/streamd -loadgen ./bin/loadgen -feedprobe ./bin/feedprobe \
+		-kills 20 -duration 45s -rate 500 -seed 1
+kill 1/20 at 2.656s: restart ready
+kill 2/20 at 4.561s: restart ready
+kill 3/20 at 5.838s: restart ready
+kill 4/20 at 8.379s: restart ready
+kill 5/20 at 10.728s: restart ready
+kill 6/20 at 13.271s: restart ready
+kill 7/20 at 15.132s: restart ready
+kill 8/20 at 17.395s: restart ready
+kill 9/20 at 19.821s: restart ready
+kill 10/20 at 20.952s: restart ready
+kill 11/20 at 24.154s: restart ready
+kill 12/20 at 25.794s: restart ready
+kill 13/20 at 27.577s: restart ready
+kill 14/20 at 30.253s: restart ready
+kill 15/20 at 32.817s: restart ready
+kill 16/20 at 34.703s: restart ready
+kill 17/20 at 37.044s: restart ready
+kill 18/20 at 38.479s: restart ready
+kill 19/20 at 41.395s: restart ready
+kill 20/20 at 42.678s: restart ready
+{
+  "kills": 20,
+  "duration": "45s",
+  "rate": 500,
+  "devices": 200,
+  "seed": 1,
+  "accepted_truth": 22573,
+  "log_records": 22575,
+  "missing_accepted": 0,
+  "matched_ambiguous": 2,
+  "unexplained_records": 0,
+  "probe_deliveries": 314,
+  "probe_unique": 314,
+  "probe_duplicates": 0,
+  "expected_alarms": 314,
+  "alarms_seen": 314,
+  "alarms_missing": 0,
+  "alarms_extra": 0,
+  "alarms_wrong_id": 0,
+  "api": {
+    "records": 22575,
+    "alarms": {
+      "expected": 314,
+      "actual": 314,
+      "missing": 0,
+      "extra": 0,
+      "wrong": 0
+    },
+    "health": {
+      "devices": 200,
+      "checked": 200,
+      "wrong": 0
+    },
+    "occupancy": {
+      "rooms": 100,
+      "checked": 300,
+      "wrong": 0
+    },
+    "drain": "827.834µs"
+  }
+}

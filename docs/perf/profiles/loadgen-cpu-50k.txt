@@ -1,0 +1,38 @@
+File: loadgen
+Type: cpu
+Time: 2026-12-23 18:17:52 CET
+Duration: 12.12s, Total samples = 33.41s (275.58%)
+Showing nodes accounting for 31.44s, 94.10% of 33.41s total
+Dropped 412 nodes (cum <= 0.17s)
+Showing top 30 nodes out of 79
+      flat  flat%   sum%        cum   cum%
+    24.10s 72.13% 72.13%     24.10s 72.13%  syscall.rawsyscalln
+     2.87s  8.59% 80.72%      2.87s  8.59%  runtime.kevent
+     1.80s  5.39% 86.11%      1.80s  5.39%  runtime.pthread_cond_wait
+     1.51s  4.52% 90.63%      1.51s  4.52%  runtime.usleep
+     0.79s  2.36% 93.00%      0.79s  2.36%  runtime.pthread_cond_signal
+     0.06s  0.18% 93.18%      1.14s  3.41%  runtime.lock2
+     0.04s  0.12% 93.30%      0.35s  1.05%  runtime.selectgo
+     0.03s  0.09% 93.39%      0.19s  0.57%  internal/sync.(*Mutex).Unlock (inline)
+     0.03s  0.09% 93.48%      0.64s  1.92%  runtime.wakep
+     0.02s  0.06% 93.53%      0.43s  1.29%  runtime.mallocgc
+     0.02s  0.06% 93.59%      0.19s  0.57%  runtime.mallocgcSmallScanNoHeader
+     0.02s  0.06% 93.65%      2.82s  8.44%  runtime.netpoll
+     0.02s  0.06% 93.71%      0.70s  2.10%  runtime.stealWork
+     0.01s  0.03% 93.74%      1.45s  4.34%  github.com/HenrikFB/careers-challenge-streaming-backend/internal/loadgen.(*runner).work
+     0.01s  0.03% 93.77%     10.66s 31.91%  internal/poll.(*FD).Read
+     0.01s  0.03% 93.80%      0.18s  0.54%  net/http.(*persistConn).roundTrip
+     0.01s  0.03% 93.83%      0.17s  0.51%  runtime.chansend
+     0.01s  0.03% 93.86%      0.18s  0.54%  runtime.chansend1
+     0.01s  0.03% 93.89%      6.08s 18.20%  runtime.findRunnable
+     0.01s  0.03% 93.92%      0.35s  1.05%  runtime.ready
+     0.01s  0.03% 93.95%      0.60s  1.80%  runtime.runqgrab
+     0.01s  0.03% 93.98%      0.24s  0.72%  runtime.sellock
+     0.01s  0.03% 94.01%      1.83s  5.48%  runtime.semasleep
+     0.01s  0.03% 94.04%      1.70s  5.09%  runtime.stopm
+     0.01s  0.03% 94.07%      0.85s  2.54%  runtime.systemstack
+     0.01s  0.03% 94.10%     13.46s 40.29%  syscall.write
+         0     0% 94.10%      0.35s  1.05%  _.goready.func1
+         0     0% 94.10%     10.66s 31.91%  bufio.(*Reader).Peek
+         0     0% 94.10%     10.66s 31.91%  bufio.(*Reader).fill
+         0     0% 94.10%     13.47s 40.32%  bufio.(*Writer).Flush

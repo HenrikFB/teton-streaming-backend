@@ -1,0 +1,32 @@
+File: streamd
+Type: alloc_space
+Time: 2026-12-23 18:26:46 CET
+Showing nodes accounting for 527.74MB, 89.41% of 590.28MB total
+Dropped 71 nodes (cum <= 2.95MB)
+Showing top 25 nodes out of 79
+      flat  flat%   sum%        cum   cum%
+   59.02MB 10.00% 10.00%    59.02MB 10.00%  encoding/json/jsontext.NewDecoder (inline)
+   49.01MB  8.30% 18.30%    49.01MB  8.30%  net/textproto.readMIMEHeader
+   48.02MB  8.14% 26.44%    51.02MB  8.64%  io.ReadAll
+   37.51MB  6.35% 32.79%   111.02MB 18.81%  net/http.readRequestLimit
+   36.01MB  6.10% 38.89%    36.01MB  6.10%  reflect.mapassign_faststr0
+   31.51MB  5.34% 44.23%    31.51MB  5.34%  net/http.Header.Clone (inline)
+   30.51MB  5.17% 49.40%    30.51MB  5.17%  net/textproto.MIMEHeader.Set (inline)
+      27MB  4.57% 53.97%       27MB  4.57%  encoding/json/jsontext.(*decoderState).fetch
+   24.50MB  4.15% 58.13%   152.04MB 25.76%  net/http.(*conn).readRequest
+      23MB  3.90% 62.02%   315.57MB 53.46%  github.com/HenrikFB/careers-challenge-streaming-backend/internal/ingest.(*Handler).serveOne
+      16MB  2.71% 64.73%       16MB  2.71%  github.com/HenrikFB/careers-challenge-streaming-backend/internal/wal.(*store).append
+      16MB  2.71% 67.44%       16MB  2.71%  reflect.unsafe_New
+   15.58MB  2.64% 70.08%    15.58MB  2.64%  github.com/HenrikFB/careers-challenge-streaming-backend/internal/wal.(*hub).publish
+   13.50MB  2.29% 72.37%    13.50MB  2.29%  context.(*cancelCtx).Done
+      13MB  2.20% 74.57%    49.51MB  8.39%  github.com/HenrikFB/careers-challenge-streaming-backend/internal/wal.(*Disk).Append
+   11.50MB  1.95% 76.52%    11.50MB  1.95%  encoding/json/v2.JoinOptions (inline)
+   10.53MB  1.78% 78.31%    26.11MB  4.42%  github.com/HenrikFB/careers-challenge-streaming-backend/internal/wal.(*store).publish
+   10.50MB  1.78% 80.08%    10.50MB  1.78%  net/url.parse
+       9MB  1.52% 81.61%        9MB  1.52%  net.(*conn).Read
+    8.50MB  1.44% 83.05%       11MB  1.86%  net/http.readTransfer
+    8.50MB  1.44% 84.49%     8.50MB  1.44%  encoding/json/jsontext.(*Value).UnmarshalJSON
+       8MB  1.36% 85.84%        8MB  1.36%  context.withCancel (inline)
+    7.52MB  1.27% 87.12%     7.52MB  1.27%  bufio.NewWriterSize (inline)
+       7MB  1.19% 88.30%        7MB  1.19%  bytes.Clone (inline)
+    6.50MB  1.10% 89.41%    65.52MB 11.10%  encoding/json.NewDecoder

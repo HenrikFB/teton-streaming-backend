@@ -1,0 +1,28 @@
+$ bin/loadgen run -url http://localhost:18097 -scenario baseline -devices 5000 -rate 50000 -duration 30s -workers 128 -seed 9 -truth truth.jsonl
+loadgen 20261223T173055.910200000Z scenario=baseline devices=5000 workers=128 batch=1 seed=9
+  target 50000/s for 30s: offered 1500000, attempted 1519798 (50660/s), accepted 1519798 (50660/s)
+  outcomes accepted=1519798 rejected=0 failed=0 ambiguous=0 unsent=0
+  plan-to-start p50=637µs p95=384.714ms p99=476.951ms max=1s
+  ACK latency    p50=1.049ms p95=4.901ms p99=9.156ms max=200ms
+  plan-to-ACK    p50=3.128ms p95=387.391ms p99=477.511ms max=1s
+  consumer lag max=533, drained in 49.661ms after the last response (first zero sample)
+  ingest gate limit=256 max_active=128 max_waiting=2
+  send span 30.000470417s, wall 2026-12-23T17:30:55.910254Z to 2026-12-23T17:31:25.973797Z
+
+$ bin/feedprobe -url http://localhost:18097 -truth truth.jsonl -report probe.json   # stopped after drain
+alarms=19817 first_id=3 last_id=1519712 gaps=0 dups=0
+client latency  p50=0.001s p95=0.005s p99=0.008s count=19817
+server /stats   p50=0.001s p95=0.003s p99=0.005s count=19817
+truth expected=19817 observed=19817 missing=0 extra=0 wrong=0 duplicate_event_ids=0
+plan-to-client        p50=0.003030s p95=0.387304s p99=0.477552s count=19817
+plan-to-received_at   p50=0.000975s p95=0.385052s p99=0.477010s count=19817 (transport, gate and body read)
+received_at-to-client p50=0.001120s p95=0.004590s p99=0.008180s count=19817 (server and feed)
+
+$ # after stopping and restarting streamd on the same data dir
+$ bin/loadgen verify -url http://localhost:18097 -truth truth.jsonl -wait 10s
+truth attempts=1519798 accepted=1519798 rejected=0 failed=0 ambiguous=0
+verify records=1519798 alarms expected=19817 actual=19817 missing=0 extra=0 wrong=0
+  lag drained within 3.893666ms
+  health devices=5000 checked=5000 wrong=0
+  occupancy rooms=2500 checked=7500 wrong=0
+verification passed

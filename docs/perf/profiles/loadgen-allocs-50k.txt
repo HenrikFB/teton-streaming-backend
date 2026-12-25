@@ -1,0 +1,32 @@
+File: loadgen
+Type: alloc_space
+Time: 2026-12-23 18:18:04 CET
+Showing nodes accounting for 3871.29MB, 87.00% of 4449.83MB total
+Dropped 70 nodes (cum <= 22.25MB)
+Showing top 25 nodes out of 69
+      flat  flat%   sum%        cum   cum%
+  303.15MB  6.81%  6.81%   303.15MB  6.81%  io.ReadAll
+  286.57MB  6.44% 13.25%   286.57MB  6.44%  net/textproto.readMIMEHeader
+  250.06MB  5.62% 18.87%   250.06MB  5.62%  bytes.Clone (inline)
+  242.07MB  5.44% 24.31%   242.07MB  5.44%  net/http.Header.Clone (inline)
+  242.06MB  5.44% 29.75%   336.07MB  7.55%  net/http.NewRequestWithContext
+  237.07MB  5.33% 35.08%   237.07MB  5.33%  net/textproto.MIMEHeader.Set (inline)
+  203.06MB  4.56% 39.64%   203.06MB  4.56%  net/http.setupRewindBody (inline)
+  190.52MB  4.28% 43.92%  3304.64MB 74.26%  github.com/HenrikFB/careers-challenge-streaming-backend/internal/loadgen.(*runner).work
+  189.52MB  4.26% 48.18%   189.52MB  4.26%  net/http.(*persistConn).roundTrip
+  180.02MB  4.05% 52.23%   247.53MB  5.56%  net/http.(*Transport).getConn
+  156.52MB  3.52% 55.75%   156.52MB  3.52%  reflect.unsafe_New
+  152.01MB  3.42% 59.16%   605.10MB 13.60%  net/http.(*persistConn).readLoop
+  136.01MB  3.06% 62.22%   136.01MB  3.06%  context.(*cancelCtx).Done
+  134.52MB  3.02% 65.24%   204.53MB  4.60%  context.(*cancelCtx).propagateCancel
+  100.52MB  2.26% 67.50%   100.52MB  2.26%  net/http.newTransferWriter
+   98.01MB  2.20% 69.70%    98.01MB  2.20%  time.newTimer
+   98.01MB  2.20% 71.91%   302.54MB  6.80%  context.withCancel (inline)
+   96.51MB  2.17% 74.08%    96.51MB  2.17%  github.com/HenrikFB/careers-challenge-streaming-backend/internal/loadgen.(*sendHeap).Pop
+   91.51MB  2.06% 76.13%   147.51MB  3.32%  context.WithDeadlineCause
+   87.01MB  1.96% 78.09%    87.01MB  1.96%  net/url.(*URL).Clone (inline)
+   83.51MB  1.88% 79.96%   339.58MB  7.63%  github.com/HenrikFB/careers-challenge-streaming-backend/internal/truth.(*Writer).run
+   83.01MB  1.87% 81.83%    83.01MB  1.87%  net/url.parse
+   83.01MB  1.87% 83.69%  2567.55MB 57.70%  github.com/HenrikFB/careers-challenge-streaming-backend/internal/loadgen.(*httpSender).post
+   74.51MB  1.67% 85.37%    76.51MB  1.72%  github.com/HenrikFB/careers-challenge-streaming-backend/internal/loadgen.(*device).generate
+   72.51MB  1.63% 87.00%   428.09MB  9.62%  net/http.ReadResponse
