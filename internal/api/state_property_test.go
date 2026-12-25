@@ -31,7 +31,7 @@ const (
 
 // The same events in another arrival order give the same answers. Presence
 // events with the same room and ts, and falls with the same key, keep their
-// relative order, because the offset decides between them (F5).
+// relative order, because the offset decides between them (ADR 0005).
 func TestStateConverges(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		events := genShortEvents(t, rapid.IntRange(1, 40).Draw(t, "n"))
@@ -387,7 +387,7 @@ func genAlarmQuery(t *rapid.T, alarms []oracle.Alarm) alarm.Query {
 	return q
 }
 
-// filterAlarms applies q to the oracle's alarms the way section 5.5 describes.
+// filterAlarms applies q to the oracle's alarms the way GET /alarms documents.
 func filterAlarms(alarms []oracle.Alarm, q alarm.Query) []int64 {
 	var out []oracle.Alarm
 	for _, a := range alarms {

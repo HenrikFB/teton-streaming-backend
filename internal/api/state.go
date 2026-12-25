@@ -1,5 +1,5 @@
 // Package api serves the read endpoints from State, which keeps the
-// event-time aggregates of section 5: health per device, occupancy per room,
+// event-time aggregates: health per device, occupancy per room,
 // and deduplicated alarms. Two pipeline consumers fill it: one applies
 // AggregateTypes, the other AlarmTypes.
 package api
@@ -40,8 +40,8 @@ type State struct {
 	now func() time.Time
 
 	// subscribeHook, when set by a test, runs in the stream handler between
-	// SubscribeFeed and the head read, exactly the window where an alarm can
-	// otherwise be published and then dropped by the cursorless live filter.
+	// SubscribeFeed and the head read, where a new alarm is both replayed and
+	// queued live and must still be delivered exactly once.
 	subscribeHook func()
 }
 

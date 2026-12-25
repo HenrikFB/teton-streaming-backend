@@ -118,6 +118,25 @@ func TestGateAcquireObservesCancellation(t *testing.T) {
 	}
 }
 
+// TestCancelledRequestIsNotAcknowledged covers shutdown: the request context
+// ends while the client is still connected. Returning without a response would
+// make net/http answer 200 for an event that is not in the log.
+func TestCancelledRequestIsNotAcknowledged(t *testing.T) {
+	log := wal.NewMemory()
+	h := &Handler{Log: log, MaxBody: 1 << 20, Gate: NewGate(1)}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, postRequest(validBody()).WithContext(ctx))
+	if rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Retry-After") == "" {
+		t.Fatalf("status %d, Retry-After %q; want 503 with Retry-After", rec.Code, rec.Header().Get("Retry-After"))
+	}
+	if log.Head() != 0 {
+		t.Fatalf("log head %d, want 0", log.Head())
+	}
+}
+
 type blockingWriter struct {
 	header  http.Header
 	entered chan struct{}

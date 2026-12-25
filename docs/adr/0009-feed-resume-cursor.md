@@ -25,8 +25,13 @@ the `after_id` query parameter or, when absent, the `Last-Event-ID` header; a
 malformed value is a `400`. The server subscribes to the broadcaster **first**,
 then reads the store's newest `alarm_id` as the head, then replays the store
 range `ID > cursor` up to and including the head, and finally serves live
-alarms, skipping any with `ID <= head`. Without a cursor it subscribes and goes
-straight to live.
+alarms, skipping any with `ID <= head`.
+
+A client without a cursor gets one: the newest `alarm_id` at the moment it
+connects, or `-1` when there is none. The opening frame sends the cursor as an
+`id:` without `data:`, which sets `Last-Event-ID` in an `EventSource` but fires no
+event. A client that loses its connection before its first alarm, such as one
+that follows a quiet room, therefore still resumes without a gap.
 
 Because the subscriber is registered before the head is read, and because
 `Store.Publish` and `Broadcaster.Publish` both happen in the lane after the alarm

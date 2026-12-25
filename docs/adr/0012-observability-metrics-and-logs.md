@@ -6,8 +6,8 @@ Accepted
 
 ## Context
 
-E7-2 names sixteen Prometheus metrics and forbids labels with `device_id` or
-`room_id`. The service already exposes `GET /stats`, a JSON summary that
+The service needs Prometheus metrics, without `device_id` or `room_id` labels,
+whose cardinality grows with the fleet. The service already exposes `GET /stats`, a JSON summary that
 `cmd/feedprobe`, `cmd/chaos`, the loadgen monitor, and the numbers in
 `SUBMISSION.md` depend on. Two metric names in the plan need a definition:
 `late_events_total{type}` and `clock_skew_seconds`.
@@ -24,7 +24,7 @@ consumers instead of from a periodic gauge. No metric has a device or room
 label; the label sets are six event types, nine rejection reasons, two
 consumers, and two SSE disconnect reasons.
 
-`/stats` stays and grows into the human-readable summary E7-4 asks for
+`/stats` stays and grows into the human-readable summary
 (`events_per_second`, `devices`, `rooms`, `alarms` alongside the feed metrics and
 runtime counters). The feed latency histogram is recorded in both `obs.Feed`,
 which keeps in-process p50/p95/p99 for `/stats`, and the Prometheus histogram.

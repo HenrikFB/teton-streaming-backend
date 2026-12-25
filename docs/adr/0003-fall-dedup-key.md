@@ -8,7 +8,7 @@ Accepted
 
 The generator sends each fall as one to three copies. The copies share `ts`, room, and confidence, and get new `seq` values. They are sent before the original, so the stream carries `seq` N+1, N+2, then N. The grader expects exactly one alarm per distinct fall.
 
-The first plan ignored repeats from the same device within a time window. That merges real falls that happen close together, and which fall survives depends on arrival order (F4). `seq` cannot be the key either, because every copy has a different `seq`.
+The first plan ignored repeats from the same device within a time window. That merges real falls that happen close together, and which fall survives depends on arrival order. `seq` cannot be the key either, because every copy has a different `seq`.
 
 To measure the cost of a window, `TestDedupWindowMergesRealFalls` in `internal/alarm` replays the generator's timing: a device is due every 1/rate s, the loop notices it 0-6 ms late, and one tick in 76 is a fall. A 3 s window merges real falls:
 

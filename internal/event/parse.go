@@ -10,7 +10,7 @@ import (
 	"unicode/utf8"
 )
 
-// Reason is a stable rejection code from section 5.2.
+// Reason is a stable rejection code, returned to the client and used as a metric label.
 type Reason string
 
 const (

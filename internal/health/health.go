@@ -1,4 +1,4 @@
-// Package health is the per-device health aggregate in section 5.3: the
+// Package health is the per-device health aggregate (ADR 0004): the
 // largest heartbeat ts and availability_5m, the share of the last 300
 // one-second slots that hold at least one heartbeat.
 //

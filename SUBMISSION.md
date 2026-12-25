@@ -30,7 +30,7 @@ make smoke    # terminal 2: 30 s scenario and scorecard
 make baseline # then burst, offline, adversarial, and chaos
 ```
 
-Requires Go 1.22+ and Python 3.10+.
+Requires Python 3.10+ and Go 1.21+, which downloads the 1.27.3 toolchain on first build.
 
 ## Reported metrics
 

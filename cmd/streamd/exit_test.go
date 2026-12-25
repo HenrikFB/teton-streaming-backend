@@ -72,7 +72,7 @@ func runExitChild(dir string) int {
 	return 0
 }
 
-// TestExitKill9Twice is the M3 exit test: the service is killed with SIGKILL
+// TestExitKill9Twice covers hard restarts: the service is killed with SIGKILL
 // twice under write load, and after the restarts every acknowledged event is
 // in the log and every read answers exactly as a full replay of the log does.
 func TestExitKill9Twice(t *testing.T) {

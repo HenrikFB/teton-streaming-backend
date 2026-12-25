@@ -1,4 +1,4 @@
-// Package alarm turns fall_warn events into alarms (section 5.5). A fall is a
+// Package alarm turns fall_warn events into alarms (ADR 0003). A fall is a
 // duplicate when its device already has an alarm whose ts is within the dedup
 // window of its own. The default window is zero, which is the exact key
 // (device_id, ts): the generator's jitter copies of one fall share ts and

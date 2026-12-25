@@ -11,11 +11,12 @@ import (
 	"github.com/HenrikFB/careers-challenge-streaming-backend/internal/alarm"
 )
 
-// stream serves the live alarm feed (section 5.6). It subscribes first, then
+// stream serves the live alarm feed (ADR 0009). It subscribes first, then
 // replays the gap since the client's cursor, then switches to live, so a
 // reconnect with Last-Event-ID gets every alarm exactly once: no gaps and no
-// duplicates. Without a cursor it only streams alarms published after the
-// connection opened, matching EventSource semantics.
+// duplicates. A client without a cursor starts at the newest alarm. The opening
+// frame carries the cursor, so a client that loses its connection before its
+// first alarm can resume too.
 func (h *handler) stream(w http.ResponseWriter, r *http.Request) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
@@ -27,21 +28,21 @@ func (h *handler) stream(w http.ResponseWriter, r *http.Request) {
 
 	// The cursor is after_id, or Last-Event-ID (what EventSource sends on
 	// reconnect) when after_id is absent.
-	var afterID *int64
+	afterID := h.state.NewestAlarmID()
 	if s := r.URL.Query().Get("after_id"); s != "" {
 		id, err := strconv.ParseInt(s, 10, 64)
 		if err != nil {
 			writeJSON(w, http.StatusBadRequest, reasonBody{Reason: "invalid_after_id"})
 			return
 		}
-		afterID = &id
+		afterID = id
 	} else if s := r.Header.Get("Last-Event-ID"); s != "" {
 		id, err := strconv.ParseInt(s, 10, 64)
 		if err != nil {
 			writeJSON(w, http.StatusBadRequest, reasonBody{Reason: "invalid_after_id"})
 			return
 		}
-		afterID = &id
+		afterID = id
 	}
 
 	w.Header().Set("Content-Type", "text/event-stream")
@@ -69,15 +70,14 @@ func (h *handler) stream(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	writeEvent(w, flusher, "retry: 1000\n\n")
+	// A frame without data sets the client's Last-Event-ID but is no event.
+	writeEvent(w, flusher, fmt.Sprintf("retry: 1000\nid: %d\n\n", afterID))
 
-	if afterID != nil {
-		for _, a := range h.state.Alarms(alarm.Query{AfterID: afterID, RoomID: roomID}) {
-			if a.ID > head {
-				break
-			}
-			writeAlarm(w, flusher, a)
+	for _, a := range h.state.Alarms(alarm.Query{AfterID: &afterID, RoomID: roomID}) {
+		if a.ID > head {
+			break
 		}
+		writeAlarm(w, flusher, a)
 	}
 
 	ticker := time.NewTicker(h.keepAlive)
@@ -85,10 +85,7 @@ func (h *handler) stream(w http.ResponseWriter, r *http.Request) {
 	for {
 		select {
 		case a := <-sub.C:
-			// The <= head filter only pairs with a cursor replay: without a
-			// cursor no replay ran, and an alarm persisted between subscribe
-			// and the head read must still be delivered.
-			if afterID != nil && a.ID <= head {
+			if a.ID <= head { // already replayed
 				continue
 			}
 			writeAlarm(w, flusher, a)
@@ -110,7 +107,7 @@ func writeAlarm(w io.Writer, flusher http.Flusher, a alarm.Alarm) {
 	flusher.Flush()
 }
 
-// writeEvent writes a raw SSE frame (retry line or keep-alive comment).
+// writeEvent writes a raw SSE frame (opening frame or keep-alive comment).
 func writeEvent(w io.Writer, flusher http.Flusher, frame string) {
 	_, _ = io.WriteString(w, frame)
 	flusher.Flush()

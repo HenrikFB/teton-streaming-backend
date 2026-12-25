@@ -1,4 +1,4 @@
-// Package occupancy is the per-room occupancy aggregate in section 5.4. Each
+// Package occupancy is the per-room occupancy aggregate (ADR 0005). Each
 // room keeps its presence events sorted by (ts, offset), and the room's state
 // at time t is the value of the latest event with ts <= t. A late event is
 // inserted where it belongs, and every window that covers it sees it on the

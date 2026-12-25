@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/HenrikFB/careers-challenge-streaming-backend/internal/config"
 	"github.com/HenrikFB/careers-challenge-streaming-backend/internal/event"
+	"github.com/HenrikFB/careers-challenge-streaming-backend/internal/wal"
 )
 
 // syncBuffer lets the test read log output while goroutines write it.
@@ -168,6 +170,36 @@ func TestMetricsEndpointAfterEvents(t *testing.T) {
 	})
 	if stats.Devices != 1 || stats.Rooms != 1 || stats.Runtime.EventsPerSecond <= 0 {
 		t.Fatalf("stats %+v", stats)
+	}
+}
+
+// TestIngestRateIgnoresEventsBeforeRestart reopens a log that already holds
+// events. They were not ingested by this process, so the rate must be 0.
+func TestIngestRateIgnoresEventsBeforeRestart(t *testing.T) {
+	cfg, err := config.Load([]string{"-data-dir", t.TempDir()}, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := openService(cfg, event.SystemClock{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hb := event.Event{DeviceID: "dev_0001", RoomID: "room_000", Type: event.TypeHeartbeat, TsMs: time.Now().UnixMilli()}
+	_, appendErr := first.events.Append([]wal.Record{{Event: hb}, {Event: hb}, {Event: hb}})
+	if err := errors.Join(appendErr, first.close()); err != nil {
+		t.Fatal(err)
+	}
+
+	second, err := openService(cfg, event.SystemClock{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = second.close() })
+	if head := second.events.Head(); head != 3 {
+		t.Fatalf("head %d, want 3", head)
+	}
+	if rate := second.ingestRate(); rate != 0 {
+		t.Fatalf("rate %v events/s without any ingest, want 0", rate)
 	}
 }
 

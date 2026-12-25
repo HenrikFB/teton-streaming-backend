@@ -1,7 +1,7 @@
 // Command feedprobe subscribes to the live alarm feed and reports whether any
-// alarm was missed or delivered twice, plus the client-observed latency. It is
-// E5-3's measuring stick: run it against streamd, or reconnect it with
-// Last-Event-ID to prove resume has no gaps and no duplicates.
+// alarm was missed or delivered twice, plus the client-observed latency. Run
+// it against streamd, or reconnect it with Last-Event-ID to prove resume has no
+// gaps and no duplicates.
 package main
 
 import (
@@ -45,17 +45,18 @@ func main() {
 	}
 
 	s := &stats{latency: obs.Latency()}
-	cursor := *after
+	var cursor *int64
+	if *after >= 0 {
+		cursor = after
+	}
 	for {
 		runCtx, cancel := context.WithCancel(ctx)
 		if *resumeEvery > 0 {
 			runCtx, cancel = context.WithTimeout(ctx, *resumeEvery)
 		}
-		last, err := consume(runCtx, *baseURL, *room, cursor, s)
+		var err error
+		cursor, err = consume(runCtx, *baseURL, *room, cursor, s)
 		cancel()
-		if last > cursor {
-			cursor = last
-		}
 		if ctx.Err() != nil {
 			break
 		}
@@ -92,10 +93,10 @@ func main() {
 	}
 }
 
-// consume opens the stream, resumes from cursor when it is non-negative, and
-// feeds every alarm to s until ctx ends or the connection drops. It returns
-// the highest alarm id it fully processed, or cursor when it saw none.
-func consume(ctx context.Context, baseURL, room string, cursor int64, s *stats) (int64, error) {
+// consume opens the stream, resumes from cursor when it is set, and feeds
+// every alarm to s until ctx ends or the connection drops. It returns the last
+// id the server sent, or cursor when it sent none.
+func consume(ctx context.Context, baseURL, room string, cursor *int64, s *stats) (*int64, error) {
 	u := baseURL + "/alarms/stream"
 	if room != "" {
 		u += "?room_id=" + room
@@ -105,8 +106,8 @@ func consume(ctx context.Context, baseURL, room string, cursor int64, s *stats) 
 		return cursor, err
 	}
 	req.Header.Set("Accept", "text/event-stream")
-	if cursor >= 0 {
-		req.Header.Set("Last-Event-ID", strconv.FormatInt(cursor, 10))
+	if cursor != nil {
+		req.Header.Set("Last-Event-ID", strconv.FormatInt(*cursor, 10))
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -120,8 +121,11 @@ func consume(ctx context.Context, baseURL, room string, cursor int64, s *stats) 
 
 	last := cursor
 	err = scanSSE(resp.Body, func(id int64, data []byte) {
-		s.record(id, data)
-		last = id
+		// The opening frame has an id but no data: a cursor, not an alarm.
+		if len(data) > 0 {
+			s.record(id, data)
+		}
+		last = &id
 	})
 	return last, err
 }

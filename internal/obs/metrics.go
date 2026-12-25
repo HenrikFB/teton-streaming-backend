@@ -57,7 +57,7 @@ var RejectReasons = []event.Reason{
 	event.ReasonUnsupportedMediaType,
 }
 
-// NewMetrics registers every metric E7-2 names, plus the standard Go and
+// NewMetrics registers every service metric, plus the standard Go and
 // process collectors. Label vectors are pre-initialised with zero so every
 // series is visible on the first scrape, even before the first rejection or
 // late event.

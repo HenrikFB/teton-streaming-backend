@@ -12,7 +12,7 @@ Accepted
 
 Each room keeps a timeline of presence events sorted by `(ts, offset)`. The state at time `t` is the `in_room` of the largest `(ts, offset)` with `ts ≤ t`. Before the first event the room is not occupied. `occupied_pct` is the time in `[now − window, now]` with state true, divided by the full window.
 
-Equal `ts` is decided by the higher offset, so the event the service received last wins. The offset is fixed in the log, so replay gives the same answer (F5).
+Equal `ts` is decided by the higher offset, so the event the service received last wins. The offset is fixed in the log, so replay gives the same answer.
 
 `in_room` is the value of the largest `(ts, offset)`, even when that `ts` is in the future. The newest fact the service has is the best answer to "is someone in the room".
 

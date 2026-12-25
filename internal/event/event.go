@@ -1,5 +1,6 @@
 // Package event is the validated event model. A value of type Event has
-// already passed parsing, so callers do not re-check the rules in section 5.2.
+// already passed parsing, so callers do not re-check the rules in
+// docs/event_schema.md.
 package event
 
 import "time"

@@ -6,10 +6,9 @@ Accepted
 
 ## Context
 
-The event log is append-only and would grow until the disk fills. Section 5.7
-asks for whole segments older than `LOG_RETENTION` (default 2 h, minimum 1 h
-plus margin) to be deleted once they are behind every consumer checkpoint and
-snapshot. A segment may only go when neither a restart nor a live consumer
+The event log is append-only and would grow until the disk fills. Whole
+segments older than `LOG_RETENTION` (default 2 h, minimum 1 h plus margin)
+should go once they are behind every consumer checkpoint and snapshot. A segment may only go when neither a restart nor a live consumer
 still needs its records.
 
 ## Decision

@@ -1,5 +1,5 @@
 // Package config loads the process configuration from flags and environment variables.
-// A flag wins over an environment variable, which wins over the default in section 5.8.
+// A flag wins over an environment variable, which wins over the built-in default.
 package config
 
 import (

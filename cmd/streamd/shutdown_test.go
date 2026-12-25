@@ -56,8 +56,10 @@ func TestGracefulShutdownWithLiveStream(t *testing.T) {
 	if line, err := br.ReadString('\n'); err != nil || strings.TrimSpace(line) != "retry: 1000" {
 		t.Fatalf("retry line %q (err %v)", line, err)
 	}
-	if _, err := br.ReadString('\n'); err != nil { // retry terminator
-		t.Fatal(err)
+	for range 2 { // the id line and the blank line that ends the frame
+		if _, err := br.ReadString('\n'); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	cancel()

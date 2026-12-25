@@ -18,7 +18,7 @@ After `kill -9` the event log holds every acknowledged event (ADR 0006), and a f
 
 ## Consequences
 
-A kill between writing an alarm and its checkpoint replays that fall, finds its key in the dedup set, and creates nothing; `internal/alarm` tests this with a hook that sends SIGKILL at exactly that point. The M3 exit test kills the service twice under load and compares every read with a full replay. Recovery with a million events takes 128 ms with a snapshot and 676 ms without (`docs/perf/README.md`).
+A kill between writing an alarm and its checkpoint replays that fall, finds its key in the dedup set, and creates nothing; `internal/alarm` tests this with a hook that sends SIGKILL at exactly that point. `TestExitKill9Twice` kills the service twice under load and compares every read with a full replay. Recovery with a million events takes 128 ms with a snapshot and 676 ms without (`docs/perf/README.md`).
 
 Putting the checkpoint in the alarm log, rather than in a file of its own, means the alarm log is always a consistent prefix: a checkpoint can never be newer than the alarms it covers. The newest alarm's ID raises the start point past a checkpoint that was lost, so a lost checkpoint only costs replay time.
 

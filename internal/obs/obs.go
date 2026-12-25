@@ -1,7 +1,7 @@
 // Package obs holds the alarm feed's in-process metrics for /stats and the
 // Prometheus collectors for /metrics. Feed keeps the p50/p95/p99 histograms
 // that feedprobe and SUBMISSION.md read; Metrics exports the same observations
-// together with the rest of E7-2's metric set.
+// together with the rest of the service metrics.
 package obs
 
 import (

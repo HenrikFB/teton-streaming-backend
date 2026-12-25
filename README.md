@@ -124,7 +124,7 @@ Every event lands in a durable append-only log first and gets its `202` once the
 
 ### Live alarm feed
 
-The live alarm feed is `GET /alarms/stream`, a Server-Sent Events stream. It emits one `event: fall_warn` per deduplicated alarm with an `id:` set to the alarm id and `data:` as the same JSON as `GET /alarms`. Add `?room_id=` to filter to one room, and resume by sending the last `id:` you saw as `Last-Event-ID` (or `?after_id=`); the server replays the gap and goes live without duplicating anything. `GET /stats` reports the feed's server-side latency histogram (`alarm_feed_latency_seconds`, p50/p95/p99) and subscriber churn. `make feedprobe && ./bin/feedprobe -duration 30s` subscribes and prints gaps, duplicates, and client-observed latency. See `docs/adr/0009-feed-resume-cursor.md` and `docs/adr/0010-feed-latency-metric.md`.
+The live alarm feed is `GET /alarms/stream`, a Server-Sent Events stream. It emits one `event: fall_warn` per deduplicated alarm with an `id:` set to the alarm id and `data:` as the same JSON as `GET /alarms`. Add `?room_id=` to filter to one room, and resume by sending the last `id:` you saw as `Last-Event-ID` (or `?after_id=`); the server replays the gap and goes live without duplicating anything. The opening frame carries an `id:` without `data:`, so a client that is cut off before its first alarm can resume too. `GET /stats` reports the feed's server-side latency histogram (`alarm_feed_latency_seconds`, p50/p95/p99) and subscriber churn. `make feedprobe && ./bin/feedprobe -duration 30s` subscribes and prints gaps, duplicates, and client-observed latency. See `docs/adr/0009-feed-resume-cursor.md` and `docs/adr/0010-feed-latency-metric.md`.
 
 ### Observability and operations
 
@@ -177,13 +177,12 @@ Every number is reproducible: machine, commands, and raw output are in [docs/per
 - **`FSYNC_MODE=interval` acknowledges after `write(2)`.** A power cut (not a `kill -9`) can lose the last `FSYNC_INTERVAL`. `FSYNC_MODE=always` closes the gap but costs one full sync per event with a serial client (~230 events/s on this Mac, vs ~2,000 with `interval`).
 - **Clock skew is accepted, not corrected.** A device whose clock runs 30 s behind shows availability up to ~10 % too low. Per-device skew estimation is future work.
 - **Fall dedup is exact on `(device_id, ts)`.** If a real sensor repeats a fall with a different `ts`, `FALL_DEDUP_WINDOW` enables windowed dedup — measured to merge ~27 % of real falls during a 10x burst ([ADR 0003](docs/adr/0003-fall-dedup-key.md)).
+- **Only the event log is trimmed.** The alarm log is the queryable history and the dead-letter log keeps rejected events; both grow without bound ([ADR 0013](docs/adr/0013-retention-of-the-event-log.md)).
 - **Two generator quirks worth knowing.** Teton's Python generator tops out around 2,000 events/s on this machine, so the 50,000 events/s number comes from our own load generator in `cmd/loadgen` (measured; see the perf report). And `make offline` with `DEVICES=50` takes *all* devices offline, not 20 % — the generator re-picks a random 20 % every loop — so never run `offline` or `adversarial` with `--duration` below ~95 s, or the scorecard will report "missing alarms" that are not the service's fault.
-
-This is the public submission repository. `upstream` is Teton's challenge repo, used to pull generator updates.
 
 ## Quickstart
 
-You need Python 3.10+ (no pip dependencies) for the generator and eval, and Go 1.22+ to build the service.
+You need Python 3.10+ (no pip dependencies) for the generator and eval, and Go to build the service. `go.mod` asks for Go 1.27.3; any Go from 1.21 downloads that toolchain by itself on the first build, which needs network access.
 
 ```bash
 # Terminal 1: build and start the service on :8080 with state in ./data

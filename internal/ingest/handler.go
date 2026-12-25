@@ -1,5 +1,5 @@
 // Package ingest accepts POST /events. One JSON object, a JSON array, and
-// NDJSON are all accepted. The response shapes follow section 5.2.
+// NDJSON are all accepted. Overload never causes a rejection (ADR 0011).
 package ingest
 
 import (
@@ -74,6 +74,9 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}()
 	if h.Gate != nil {
 		if err := h.Gate.Acquire(r.Context()); err != nil {
+			// On shutdown the client is still there, and returning without a
+			// response would tell it 200 for an event that was never stored.
+			writeUnavailable(w)
 			return
 		}
 		released := false

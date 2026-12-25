@@ -114,6 +114,8 @@ func openService(cfg config.Config, clock event.Clock) (*service, error) {
 		cfg:        cfg,
 		clock:      clock,
 		started:    started,
+		rateAt:     started,
+		rateHead:   events.Head(),
 		events:     events,
 		deadLetter: deadLetter,
 		alarms:     alarms,
@@ -159,17 +161,13 @@ func (s *service) consumerLag() map[string]int64 {
 }
 
 // ingestRate returns accepted events per second since the previous sample, or
-// the average since start on the first sample.
+// since start on the first sample.
 func (s *service) ingestRate() float64 {
 	now := time.Now()
 	head := s.events.Head()
 	s.rateMu.Lock()
 	defer s.rateMu.Unlock()
-	if s.rateAt.IsZero() {
-		if d := now.Sub(s.started).Seconds(); d > 0 {
-			s.rate = float64(head) / d
-		}
-	} else if d := now.Sub(s.rateAt).Seconds(); d > 0 {
+	if d := now.Sub(s.rateAt).Seconds(); d > 0 {
 		s.rate = float64(head-s.rateHead) / d
 	}
 	s.rateAt, s.rateHead = now, head

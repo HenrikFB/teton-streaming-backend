@@ -1,6 +1,6 @@
 // Package oracle is the reference model for the read side. It computes health,
 // occupancy, and alarms from a list of log records the slow and obvious way,
-// straight from the definitions in section 5 of the backlog. Tests hold the
+// straight from the definitions in the challenge README. Tests hold the
 // fast aggregates to it, so it must stay free of rings, indexes, and cleanup.
 package oracle
 
@@ -17,7 +17,7 @@ import (
 // availabilitySlots is the number of one-second slots in availability_5m.
 const availabilitySlots = 300
 
-// Alarm is one distinct fall as section 5.5 defines it.
+// Alarm is one distinct fall as ADR 0003 defines it.
 type Alarm struct {
 	ID           int64
 	EventID      string

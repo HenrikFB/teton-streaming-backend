@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-// Fsync modes from section 5.7.
+// Fsync modes (ADR 0006).
 const (
 	// SyncInterval acknowledges after write(2) and fsyncs in the background.
 	SyncInterval = "interval"
@@ -35,7 +35,7 @@ type Hooks struct {
 	Fsync func(d time.Duration)
 }
 
-// Options configures a disk log. Zero fields take the section 5.8 defaults.
+// Options configures a disk log. Zero fields take the defaults below.
 type Options struct {
 	SegmentSize   int64
 	FsyncMode     string

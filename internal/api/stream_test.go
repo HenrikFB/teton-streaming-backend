@@ -2,12 +2,15 @@ package api
 
 import (
 	"bufio"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/HenrikFB/careers-challenge-streaming-backend/internal/wal"
 )
 
 // TestStreamResumeReplaysThenLives is the subscribe-then-replay contract: a
@@ -47,9 +50,9 @@ func TestStreamNoCursorIsLiveOnly(t *testing.T) {
 	}
 }
 
-// TestStreamCursorlessReceivesAlarmAtSubscribe pins the cursorless race: an
-// alarm persisted between SubscribeFeed and the head read must be delivered,
-// because no replay covers it. The hook runs exactly in that window.
+// TestStreamCursorlessReceivesAlarmAtSubscribe pins the race at subscribe: an
+// alarm published between SubscribeFeed and the head read is both replayed and
+// queued live, and must be delivered once. The hook runs in that window.
 func TestStreamCursorlessReceivesAlarmAtSubscribe(t *testing.T) {
 	state := NewState(0, nil)
 	apply(state, fall(0, "dev_0001", now.UnixMilli(), 0.9, 1))
@@ -62,6 +65,10 @@ func TestStreamCursorlessReceivesAlarmAtSubscribe(t *testing.T) {
 	br := openStream(t, srv.URL, "/alarms/stream")
 	if id := readEvent(t, br).id; id != 1 {
 		t.Fatalf("got id %d, want 1 (published between subscribe and head read)", id)
+	}
+	apply(state, fall(2, "dev_0003", now.UnixMilli(), 0.9, 1))
+	if id := readEvent(t, br).id; id != 2 {
+		t.Fatalf("got id %d, want 2 (alarm 1 delivered twice?)", id)
 	}
 }
 
@@ -92,11 +99,89 @@ func TestStreamInvalidCursor(t *testing.T) {
 	}
 }
 
-// openStream connects to the feed, checks the headers, and consumes the initial
-// retry frame so the subscription is established before the test returns.
+// TestStreamResumesBeforeFirstAlarm covers a client that loses its connection
+// before it has received any alarm: the id in the opening frame is its cursor,
+// so it still gets what was published while it was away.
+func TestStreamResumesBeforeFirstAlarm(t *testing.T) {
+	tests := []struct {
+		name       string
+		before     []wal.Record
+		path       string
+		wantCursor int64
+		missed     []wal.Record
+		wantID     int64
+	}{
+		{
+			name:       "empty log",
+			path:       "/alarms/stream",
+			wantCursor: -1,
+			missed:     []wal.Record{fallIn(0, "dev_0001", "room_000", now)},
+			wantID:     0,
+		},
+		{
+			name:       "quiet room",
+			before:     []wal.Record{fallIn(4, "dev_0001", "room_000", now)},
+			path:       "/alarms/stream?room_id=room_001",
+			wantCursor: 4,
+			missed: []wal.Record{
+				fallIn(5, "dev_0002", "room_000", now),
+				fallIn(6, "dev_0003", "room_001", now),
+			},
+			wantID: 6,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			state := NewState(0, nil)
+			for _, rec := range tt.before {
+				apply(state, rec)
+			}
+			srv := httptest.NewServer(newTestMux(state))
+			t.Cleanup(srv.Close)
+
+			first, cursor := openStreamFrom(t, srv.URL, tt.path, "")
+			if cursor != tt.wantCursor {
+				t.Fatalf("opening id %d, want %d", cursor, tt.wantCursor)
+			}
+			_ = first.Close()
+			for _, rec := range tt.missed {
+				apply(state, rec)
+			}
+
+			second, _ := openStreamFrom(t, srv.URL, tt.path, strconv.FormatInt(cursor, 10))
+			br := bufio.NewReader(second)
+			if id := readEvent(t, br).id; id != tt.wantID {
+				t.Fatalf("resumed with id %d, want %d", id, tt.wantID)
+			}
+			// The next event is the live one, so the missed alarm came once.
+			apply(state, fallIn(9, "dev_0009", "room_001", now))
+			if id := readEvent(t, br).id; id != 9 {
+				t.Fatalf("live id %d, want 9", id)
+			}
+		})
+	}
+}
+
+// openStream connects to the feed, checks the headers, and consumes the opening
+// frame so the subscription is established before the test returns.
 func openStream(t *testing.T, srvURL, path string) *bufio.Reader {
 	t.Helper()
-	resp, err := http.Get(srvURL + path)
+	body, _ := openStreamFrom(t, srvURL, path, "")
+	return bufio.NewReader(body)
+}
+
+// openStreamFrom is openStream with a Last-Event-ID, sent when it is not
+// empty. It returns the stream after the opening frame, and that frame's id.
+func openStreamFrom(t *testing.T, srvURL, path, lastEventID string) (io.ReadCloser, int64) {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, srvURL+path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lastEventID != "" {
+		req.Header.Set("Last-Event-ID", lastEventID)
+	}
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,13 +193,23 @@ func openStream(t *testing.T, srvURL, path string) *bufio.Reader {
 		t.Fatalf("cache-control %q", cc)
 	}
 	br := bufio.NewReader(resp.Body)
-	if line, err := br.ReadString('\n'); err != nil || strings.TrimSpace(line) != "retry: 1000" {
-		t.Fatalf("retry line %q (err %v)", line, err)
+	var frame [3]string
+	for i := range frame {
+		line, err := br.ReadString('\n')
+		if err != nil {
+			t.Fatalf("opening frame: %v", err)
+		}
+		frame[i] = strings.TrimSpace(line)
 	}
-	if line, err := br.ReadString('\n'); err != nil || strings.TrimSpace(line) != "" {
-		t.Fatalf("retry terminator %q (err %v)", line, err)
+	idText, hasID := strings.CutPrefix(frame[1], "id: ")
+	id, err := strconv.ParseInt(idText, 10, 64)
+	if frame[0] != "retry: 1000" || !hasID || err != nil || frame[2] != "" {
+		t.Fatalf("opening frame %q", frame)
 	}
-	return br
+	return struct {
+		io.Reader
+		io.Closer
+	}{br, resp.Body}, id
 }
 
 type sseEvent struct {

@@ -90,7 +90,7 @@ About 900 bytes are allocated per alarm, mostly the JSON line and the two format
 
 ## Teton's scenarios against `streamd`
 
-Each run used a fresh `streamd` process. State was still in memory at the time, so alarms from an earlier run would otherwise count against the next one. Since E3 the log is on disk and survives a restart, so a rerun needs a fresh `DATA_DIR` as well as a fresh process.
+Each run used a fresh `streamd` process. State was still in memory at the time, so alarms from an earlier run would otherwise count against the next one. The log is now on disk and survives a restart, so a rerun needs a fresh `DATA_DIR` as well as a fresh process.
 
 | Scenario | Devices | Events generated | HTTP ok | HTTP failed | Distinct falls | Alarms |
 |---|---:|---:|---:|---:|---:|---:|
@@ -182,7 +182,7 @@ That is the same as against the empty handler (2,026 events/s), so parsing, the 
 
 `make smoke` against the disk-backed service printed "alarm count matches distinct falls" (23 of 23) with 0 failed requests and no warning.
 
-That restart replayed the whole log. Since E4 the aggregates start from the newest snapshot and the alarm lane from its alarm log, as measured below.
+That restart replayed the whole log. The aggregates now start from the newest snapshot and the alarm lane from its alarm log, as measured below.
 
 ## Recovery with a million events
 
@@ -206,7 +206,7 @@ go test -run '^$' -bench BenchmarkRecovery -benchmem -count=3 ./cmd/streamd/
 
 Each row is the middle of three runs. A tail of 100,000 records is more than the default 30 s snapshot interval leaves at the generator's 2,000 events/s, so the snapshot row is the pessimistic case. A full replay, which is what happens when both snapshots are damaged, also stays under the requirement.
 
-## Alarm feed latency (E5)
+## Alarm feed latency
 
 `streamd` was started on a fresh `DATA_DIR`, `bin/feedprobe` subscribed with `-duration 32s`, and the baseline scenario with 50 devices ran for 25 s. The server-side number is the lane's own time from `received_at` to broadcast (ADR 0010); the client number adds the trip to the probe.
 
@@ -226,11 +226,11 @@ PORT=8081 DATA_DIR=/tmp/e5-feed/data ./bin/streamd &
 python3 event_generator/generate.py --mode baseline --target http://localhost:8081 --devices 50 --duration 25
 ```
 
-The alarm feed is sub-millisecond from ingest to broadcast at the generator's ceiling; the 1 s p95 requirement is not the binding constraint at baseline rates (the high-rate number is E6-1).
+The alarm feed is sub-millisecond from ingest to broadcast at the generator's ceiling; the 1 s p95 requirement is not the binding constraint at baseline rates (the high-rate number is in the next section).
 
 **Resume across a restart.** The same setup was killed with `kill -9` after a 12 s baseline and restarted on the same `DATA_DIR`, then fed another 12 s baseline while feedprobe stayed subscribed. feedprobe reconnected with `Last-Event-ID` and reported `gaps=0 dups=0` over 8 alarms (6 before the kill, 2 after). Alarm ids are WAL offsets and survive the restart, so the feed resumes with no gap and no duplicate.
 
-## 50,000 events/s for 30 s (E6)
+## 50,000 events/s for 30 s
 
 The load generator is open loop: every event has a planned send time that does not move when a request is slow. This separates three numbers that are easy to conflate: how late the generator itself started a request (`plan-to-start`), how long the service took to acknowledge it (`ACK`), and how long an alarm took from the planned send until the subscriber had it (`plan-to-client`). The last one is also split at the server's `received_at`, which is the start of the requirement "from receipt to client".
 
@@ -300,7 +300,7 @@ Raw output: [`m4-batch-10s.txt`](m4-batch-10s.txt).
   -duration 10s -workers 32 -batch 10 -seed 9 -truth /tmp/m4-batch/truth.jsonl
 ```
 
-## Profiles under 50,000/s (E6-3)
+## Profiles under 50,000/s
 
 A separate 12 s single-event run at 50,000/s with 256 workers was profiled with pprof while the service was also profiled for 10 s. Both processes used about 2.8 cores each on the 8-core machine.
 
@@ -309,7 +309,7 @@ A separate 12 s single-event run at 50,000/s with 256 workers was profiled with 
 | `streamd` | `syscall.rawsyscalln` 78% flat; socket writes are the largest subtree. WAL commit is 16% cumulative. Parsing, aggregation, and the alarm lane are below the top nodes. |
 | `loadgen` | `syscall.rawsyscalln` 72% flat; socket reads and timer/netpoll calls dominate. JSON and truth writing are not top nodes. |
 
-The machine is CPU-bound on loopback socket work, not on the aggregate consumer. A 30 s run showed consumer lag peaking at a few hundred records and draining in milliseconds, so the aggregate consumer did not become the bottleneck and E6-5 (sharding it) stays "won't". No service hot-path optimization was made without a measured need.
+The machine is CPU-bound on loopback socket work, not on the aggregate consumer. A 30 s run showed consumer lag peaking at a few hundred records and draining in milliseconds, so the aggregate consumer did not become the bottleneck and was not sharded. No service hot-path optimization was made without a measured need.
 
 The load generator's ground-truth writer was changed to a single buffered writer goroutine during this work. Before that change, workers encoded and wrote each truth line synchronously under one mutex; an early 10 s run at 256 workers had 7 ambiguous attempts and plan-to-start p99 of 979 ms. After the change a repeat had 0 ambiguous and plan-to-start p99 of 432 ms, and the 30 s numbers above followed from the worker-count tuning. The runs are not a controlled A/B because the machine was shared by client and server; the final result is the 128-worker run.
 
@@ -331,7 +331,7 @@ go tool pprof -svg -alloc_space -output docs/perf/profiles/loadgen-allocs-50k.sv
 
 The raw profiles can also be explored interactively with `go tool pprof -http=:0 docs/perf/profiles/streamd-cpu-50k.pb.gz`.
 
-## Chaos: 20 SIGKILLs under load (E4-5)
+## Chaos: 20 SIGKILLs under load
 
 `make chaos` starts the three binaries as separate processes on a free port and a temporary directory. The service runs with a 500 ms snapshot interval and 256 KiB WAL segments, so kills hit snapshots and segment rotation as well as appends. Loadgen sends 500 events/s for 45 s without retries. The feed probe connects before the first event and stays connected. Each of 20 kills at seeded random times restarts the service on the same directory and waits for readiness.
 

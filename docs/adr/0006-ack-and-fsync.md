@@ -24,6 +24,6 @@ Each record carries its length, a CRC32C over everything after the CRC field (of
 
 `kill -9` loses no acknowledged event; the child-process test in `internal/wal` kills a writer under load and checks that every acknowledged offset is still there. A power cut can lose up to `FSYNC_INTERVAL` of acknowledged events in `interval` mode. Operators who need more can choose `always`, and with concurrent clients group commit spreads the sync over many requests: 100 writers reach about 11,600 records/s against 230 for one.
 
-A failed `fsync` stops the log from taking writes, because after a failed sync the state of the page cache is unknown. Ingest then answers `503` with `Retry-After`, the only refusal section 5.2 allows.
+A failed `fsync` stops the log from taking writes, because after a failed sync the state of the page cache is unknown. Ingest then answers `503` with `Retry-After`, the only refusal that is not about the event itself.
 
 We rejected `always` as the default because it throttles the serial generator, and a linger window because it adds its full length to every request when there is no concurrency to batch.

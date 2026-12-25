@@ -31,7 +31,7 @@ type statsBody struct {
 }
 
 // stats serves the human-readable summary: feed metrics, device, room and
-// alarm counts, and runtime counters. It exists so E5-3 and E6 numbers can be
+// alarm counts, and runtime counters. It exists so measured numbers can be
 // copied straight into SUBMISSION.md next to the Prometheus /metrics endpoint.
 func (h *handler) stats(w http.ResponseWriter, r *http.Request) {
 	devices, rooms, alarms := h.state.Counts()
