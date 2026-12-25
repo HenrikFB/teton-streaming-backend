@@ -1,7 +1,7 @@
 # Submission, Real-time Streaming Backend
 
-**Your name:**
-**Email:**
+**Your name:** Henrik Fog Bunzel
+**Email:** henrik@fogbunzel.dk
 **Link to your fork or solution:** https://github.com/HenrikFB/teton-streaming-backend
 
 ---
