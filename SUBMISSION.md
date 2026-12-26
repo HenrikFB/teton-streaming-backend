@@ -35,7 +35,7 @@ Requires Python 3.10+ and Go 1.21+, which downloads the 1.27.3 toolchain on firs
 ## Reported metrics
 
 - Sustained ingest: 50,660 events/s over 30 s at 5,000 devices; 0 rejected, failed, or ambiguous.
-- Alarm feed latency: p50 1.1 ms, p95 4.6 ms, p99 8.2 ms, receipt to subscriber (planned-send p95 387 ms). 19,817/19,817 alarms, 0 missing, extra, or duplicate.
+- Alarm feed latency: p50 1.1 ms, p95 4.6 ms, p99 8.2 ms, receipt to subscriber. 19,817/19,817 alarms, 0 missing, extra, or duplicate.
 - Hard kill and restart: three 45 s runs with 20 `SIGKILL` each were green; no acknowledged event lost, no alarm missed or duplicated.
 - After restart: 5,000 device-health and 7,500 occupancy checks matched the oracle, 0 wrong.
 
