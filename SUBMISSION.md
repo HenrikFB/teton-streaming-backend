@@ -27,7 +27,7 @@ Ingest never rejects under load: a semaphore bounds concurrent requests and the 
 ```bash
 make run      # terminal 1: service on :8080, state in ./data
 make smoke    # terminal 2: 30 s scenario and scorecard
-make baseline # then burst, offline, adversarial, and chaos
+make baseline # or burst, offline, adversarial: restart with new DATA_DIR each time
 ```
 
 Requires Python 3.10+ and Go 1.21+, which downloads the 1.27.3 toolchain on first build.

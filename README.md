@@ -194,7 +194,7 @@ make smoke
 
 The smoke run takes ~30 seconds and prints a scorecard. It should read `HTTP failed 0`, "alarm count matches distinct falls", and no warning (⚠); CI runs the same check and fails on a warning.
 
-Bigger scenarios: `make baseline`, `make burst`, `make offline`, `make adversarial`. Crank devices with `DEVICES=500 make baseline`. Point eval at your own service with `make smoke SERVICE_URL=http://localhost:9090`. `make chaos` runs the kill-and-restart test, and `make example` starts Teton's reference stub instead of this solution.
+Bigger scenarios: `make baseline`, `make burst`, `make offline`, `make adversarial`. Before each one, stop the service and start it on an empty data directory, for example `make run DATA_DIR=./data/run2`: alarms survive a restart, and the scorecard counts every stored alarm, so alarms from an earlier run show up as "extra alarms". Crank devices with `DEVICES=500 make baseline`. Point eval at your own service with `make smoke SERVICE_URL=http://localhost:9090`. `make chaos` runs the kill-and-restart test, and `make example` starts Teton's reference stub instead of this solution.
 
 The eval expects these read endpoints on your service:
 
